@@ -55,13 +55,42 @@ function geo(k, p) {
     <circle cx="30" cy="${y}" r="2.4" fill="#0f3d4c"/><circle cx="42" cy="${y}" r="2.4" fill="#0f3d4c"/>`;
 }
 
+// Modern temalar için: degrade daire, sade yüz, küçük bir ayırt edici parça
+const GEM = [
+  ['#7c5cff', '#ff6fa8'],
+  ['#00c6ff', '#3a7bff'],
+  ['#ffb547', '#ff6b6b'],
+  ['#12d6a0', '#00a3ff'],
+];
+function gem(i) {
+  const [c1, c2] = GEM[i];
+  const id = `gm${i}`;
+  const extra = [
+    // 0: yan perçem
+    `<path d="M18 26 C22 12 46 10 54 22 C44 18 32 20 18 26Z" fill="#ffffff" opacity=".9"/>`,
+    // 1: gözlük
+    `<g fill="none" stroke="#ffffff" stroke-width="2.6"><circle cx="28" cy="36" r="6"/><circle cx="44" cy="36" r="6"/><path d="M34 36h4"/></g>`,
+    // 2: bere
+    `<path d="M16 28 C18 12 54 12 56 28 Z" fill="#ffffff" opacity=".92"/><circle cx="36" cy="11" r="4" fill="#ffffff"/>`,
+    // 3: yıldız yanak
+    `<path d="M52 44 l1.6 3.4 3.6.4-2.7 2.4.8 3.6-3.3-1.9-3.3 1.9.8-3.6-2.7-2.4 3.6-.4z" fill="#ffffff" opacity=".9"/>`,
+  ][i];
+  return `<defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${c1}"/><stop offset="1" stop-color="${c2}"/></linearGradient></defs>
+    <circle cx="36" cy="36" r="30" fill="url(#${id})"/>
+    <ellipse cx="27" cy="22" rx="9" ry="5" fill="#ffffff" opacity=".22"/>
+    ${i === 1 ? '' : '<circle cx="28" cy="36" r="2.8" fill="#ffffff"/><circle cx="44" cy="36" r="2.8" fill="#ffffff"/>'}
+    ${i === 1 ? '<circle cx="28" cy="36" r="2" fill="#ffffff"/><circle cx="44" cy="36" r="2" fill="#ffffff"/>' : ''}
+    <path d="M28 46 Q36 53 44 46" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round"/>
+    ${extra}`;
+}
+
 /**
- * @param {'doodle'|'blob'|'geo'} style  temanın avatar stili
+ * @param {'doodle'|'blob'|'geo'|'gem'} style  temanın avatar stili
  * @param {number} k  0..3
  * @param {object} p  tema renkleri (palette)
  */
 export function avatarSvg(style, k, p) {
   const i = ((k % AVATAR_COUNT) + AVATAR_COUNT) % AVATAR_COUNT;
-  const body = style === 'blob' ? blob(i) : style === 'geo' ? geo(i, p) : doodle(i, p);
+  const body = style === 'blob' ? blob(i) : style === 'geo' ? geo(i, p) : style === 'gem' ? gem(i) : doodle(i, p);
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 72 72">${body}</svg>`;
 }

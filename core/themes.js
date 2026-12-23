@@ -16,6 +16,12 @@
 //   blue         ikinci vurgu (tekrar sorusu rozeti)
 //   ok           eşleşme rengi
 //   line, shadow çizgi ve kart gölgesi
+//   acc2         (modern) ana düğme degradesinin ikinci rengi
+//   bgg          (modern) zemin degradesinin ikinci rengi
+//
+// Görünüm (style):
+//   'classic'  el çizimi hissi: kalın kenar, kayık gölge, hafif eğik kartlar (varsayılan)
+//   'modern'   yumuşak gölge, ince kenar, degrade düğmeler, hap biçimli butonlar, buzlu cam kartlar
 
 const defterLight = {
   bg: '#fde3d1', bg2: '#f9cfb4', card: '#fffaf4', ink: '#2a1912', soft: '#7a5848', cink: '#2a1912', csoft: '#7a5848',
@@ -34,6 +40,19 @@ const gece = {
   acc: '#ff6b4a', accDark: '#b8452e', blue: '#2f7f94', ok: '#f6c177', line: '#2a6a80', shadow: '#082a35', spark: '#9ad1d4',
 };
 
+const akisLight = {
+  bg: '#f3f1ff', bgg: '#ffe9f3', bg2: '#e9e5ff', card: '#ffffff', ink: '#1b1640', soft: '#6b6790', cink: '#1b1640', csoft: '#6b6790',
+  acc: '#6d4aff', acc2: '#ff5c9a', accDark: '#4b2fd1', blue: '#3a7bff', ok: '#12b886', line: '#e4e0f7', shadow: '#5b45c9', spark: '#ffb547',
+};
+const akisDark = {
+  bg: '#110f24', bgg: '#24113a', bg2: '#1e1b3a', card: '#1c1934', ink: '#f2f0ff', soft: '#a7a3c9', cink: '#f2f0ff', csoft: '#a7a3c9',
+  acc: '#8b6cff', acc2: '#ff6fa8', accDark: '#5a3fe0', blue: '#6ea0ff', ok: '#3ddba8', line: '#2e2a52', shadow: '#000000', spark: '#ffc56b',
+};
+const neon = {
+  bg: '#070b1a', bgg: '#0f2340', bg2: '#121a33', card: '#111a30', ink: '#eef4ff', soft: '#8fa0c4', cink: '#eef4ff', csoft: '#8fa0c4',
+  acc: '#00d4ff', acc2: '#7c5cff', accDark: '#0090b8', blue: '#7c5cff', ok: '#3cff9e', line: '#22304f', shadow: '#000000', spark: '#ff4fd8',
+};
+
 export const THEMES = [
   {
     id: 'defter', name: 'Defter', blurb: 'Sıcak renkler, el yazısı, çizgi yüzlü avatarlar.',
@@ -49,6 +68,16 @@ export const THEMES = [
     id: 'gece', name: 'Gece Masası', blurb: 'Gece mavisi ve mercan, sade geometrik çizgiler.',
     plus: true, price: 29, light: gece, dark: gece,
     head: { family: 'Unbounded', weight: 700, scale: 0.66 }, body: 'DM Sans', avatar: 'geo', radius: 8,
+  },
+  {
+    id: 'akis', name: 'Akış', blurb: 'Modern: yumuşak degradeler, hap düğmeler, buzlu cam kartlar.',
+    free: true, light: akisLight, dark: akisDark, style: 'modern',
+    head: { family: 'Plus Jakarta Sans', weight: 800, scale: 0.62 }, body: 'Plus Jakarta Sans', avatar: 'gem', radius: 20,
+  },
+  {
+    id: 'neon', name: 'Neon', blurb: 'Modern ve koyu: lacivert zemin, parlayan camgöbeği ve mor.',
+    plus: true, price: 29, light: neon, dark: neon, style: 'modern',
+    head: { family: 'Space Grotesk', weight: 700, scale: 0.64 }, body: 'Plus Jakarta Sans', avatar: 'gem', radius: 16,
   },
   // Dönemlik tema örneği (henüz çizilmedi). Eklemek için yukarıdaki biçimde yaz ve season ver:
   // { id: 'yilbasi', name: 'Yılbaşı', plus: true, price: 29, season: { from: '12-01', to: '01-06' }, ... }
@@ -79,6 +108,16 @@ export function getTheme(id, list = THEMES) {
 /** Tema açık mı: ücretsizse, Plus varsa, tek tek alındıysa ya da test modu açıksa. */
 export function themeUnlocked(theme, { plus = false, owned = [], testMode = false } = {}) {
   return !!(theme.free || testMode || (theme.plus && plus) || owned.includes(theme.id));
+}
+
+/** Temanın görünüm biçimi: 'classic' ya da 'modern'. */
+export function themeStyle(theme) {
+  return theme.style || 'classic';
+}
+
+/** Tema açık ve koyu için ayrı renk taşıyor mu (sistemin görünümünü izler). */
+export function followsSystem(theme) {
+  return theme.light !== theme.dark;
 }
 
 /** Açık/koyu görünüm için renkler. */

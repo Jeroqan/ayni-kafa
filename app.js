@@ -2,7 +2,7 @@
 // Oyun kuralları core/engine.js'de, sorular core/decks.js'de (Expo uygulamasıyla ortak).
 import { DECKS, DECK_INFO, PRICES } from './core/decks.js';
 import * as E from './core/engine.js';
-import { THEMES, availableThemes, getTheme, themeUnlocked, palette, DEFAULT_THEME } from './core/themes.js';
+import { THEMES, availableThemes, getTheme, themeUnlocked, palette, DEFAULT_THEME, themeStyle, followsSystem } from './core/themes.js';
 import { avatarSvg, AVATAR_COUNT } from './core/avatars.js';
 import { createRoomMode } from './room.js';
 
@@ -38,12 +38,15 @@ import { createRoomMode } from './room.js';
     const st = root.style;
     for (const k of ['bg', 'bg2', 'card', 'ink', 'soft', 'cink', 'csoft', 'acc', 'blue', 'ok', 'line', 'shadow']) st.setProperty('--' + k, P[k]);
     st.setProperty('--acc-dark', P.accDark);
+    st.setProperty('--acc2', P.acc2 || P.acc);
+    st.setProperty('--bgg', P.bgg || P.bg);
+    root.dataset.style = themeStyle(th);
     st.setProperty('--hf', `'${th.head.family}', ${th.id === 'defter' ? 'cursive' : 'sans-serif'}`);
     st.setProperty('--hw', th.head.weight);
     st.setProperty('--hs', th.head.scale);
     st.setProperty('--bf', `'${th.body}', system-ui, sans-serif`);
     st.setProperty('--r', th.radius + 'px');
-    st.colorScheme = th.id === 'defter' ? (isDark() ? 'dark' : 'light') : 'dark';
+    st.colorScheme = followsSystem(th) ? (isDark() ? 'dark' : 'light') : 'dark';
     document.querySelector('meta[name=theme-color]')?.setAttribute('content', P.bg);
   }
   applyTheme();
@@ -397,18 +400,19 @@ import { createRoomMode } from './room.js';
   }
 
   function themeCard(th, open) {
-    const p = palette(th, th.id === 'defter' ? isDark() : false);
+    const p = palette(th, followsSystem(th) ? isDark() : false);
     const on = TH.id === th.id;
+    const modern = themeStyle(th) === 'modern';
     const tag = th.free ? 'Ücretsiz' : open ? (on ? 'Kullanılıyor' : 'Açık') : `Plus · ya da ${tl(th.price)}`;
     const hf = `'${th.head.family}', ${th.id === 'defter' ? 'cursive' : 'sans-serif'}`;
     return `<button class="thm" data-act="theme" data-id="${th.id}" aria-pressed="${on}">
-      <span class="band" style="background:${p.bg};color:${p.ink}">
+      <span class="band" style="background:${modern ? `linear-gradient(135deg,${p.bg},${p.bgg})` : p.bg};color:${p.ink}">
         <span style="font-family:${hf};font-weight:${th.head.weight};font-size:${Math.round(40 * th.head.scale)}px;line-height:1.05;flex:1">Aynı Kafa</span>
         <span class="av" style="width:46px;height:46px">${avatarSvg(th.avatar, 0, p)}</span><span class="av" style="width:46px;height:46px">${avatarSvg(th.avatar, 1, p)}</span>
       </span>
-      <span class="band" style="background:${p.bg};padding-top:0;gap:6px">
+      <span class="band" style="background:${modern ? `linear-gradient(135deg,${p.bg},${p.bgg})` : p.bg};padding-top:0;gap:6px">
         ${['acc', 'blue', 'ok', 'spark', 'card'].map((k) => `<span style="width:28px;height:28px;border-radius:8px;background:${p[k]};border:1px solid rgba(0,0,0,.12)"></span>`).join('')}
-        <span style="margin-inline-start:auto;padding:8px 14px;border-radius:${th.radius}px;background:${p.acc};color:#fff;font-weight:800;font-size:14px;font-family:'${th.body}',sans-serif">Sonraki soru</span>
+        <span style="margin-inline-start:auto;padding:8px 14px;border-radius:${modern ? 999 : th.radius}px;background:${modern ? `linear-gradient(135deg,${p.acc},${p.acc2})` : p.acc};color:#fff;font-weight:800;font-size:14px;font-family:'${th.body}',sans-serif${modern ? `;box-shadow:0 6px 16px ${p.acc}55` : ''}">Sonraki soru</span>
       </span>
       <span class="meta"><span style="flex:1"><b style="font-size:18px">${esc(th.name)}</b><br><span class="small muted">${esc(th.blurb)}</span></span>
         <span class="tag ${th.free ? 'free' : ''}">${open ? '' : I.lock + ' '}${tag}</span></span>
@@ -536,7 +540,12 @@ import { createRoomMode } from './room.js';
     const W = 1080, H = 1920;
     const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
     const x = cv.getContext('2d');
-    x.fillStyle = p.bg; x.fillRect(0, 0, W, H);
+    const modern = themeStyle(th) === 'modern';
+    if (modern) {
+      const gr = x.createLinearGradient(0, 0, W, H); gr.addColorStop(0, p.bg); gr.addColorStop(1, p.bgg || p.bg);
+      x.fillStyle = gr;
+    } else x.fillStyle = p.bg;
+    x.fillRect(0, 0, W, H);
     x.fillStyle = p.bg2; x.fillRect(0, H - 360, W, 360);
     const hand = (px) => { x.font = `${th.head.weight} ${Math.round(px * hs)}px ${HF}`; };
     const sans = (px, w = 800) => { x.font = `${w} ${px}px ${BF}`; };
@@ -549,10 +558,12 @@ import { createRoomMode } from './room.js';
     sans(56); x.fillStyle = p.ink; x.fillText(`${sum.score} puan · ${sum.matches}/10 eşleşme`, W / 2, 530);
     const r = Math.max(12, th.radius * 2);
     const card = (cx, rot, label, text) => {
-      x.save(); x.translate(cx, 1060); x.rotate(rot);
-      x.fillStyle = p.shadow; roundRect(x, -190 + 14, -230 + 14, 380, 460, r); x.fill();
+      x.save(); x.translate(cx, 1060); x.rotate(modern ? 0 : rot);
+      if (modern) { x.shadowColor = 'rgba(0,0,0,.18)'; x.shadowBlur = 40; x.shadowOffsetY = 16; }
+      else { x.fillStyle = p.shadow; roundRect(x, -190 + 14, -230 + 14, 380, 460, r); x.fill(); }
       x.fillStyle = p.card; roundRect(x, -190, -230, 380, 460, r); x.fill();
-      x.strokeStyle = p.line; x.lineWidth = 6; x.stroke();
+      x.shadowColor = 'transparent'; x.shadowBlur = 0; x.shadowOffsetY = 0;
+      x.strokeStyle = p.line; x.lineWidth = modern ? 3 : 6; x.stroke();
       x.fillStyle = p.csoft; sans(32); x.fillText(label, 0, -160);
       x.fillStyle = p.cink; x.font = `${th.head.weight} ${fit(x, text, 320, Math.round(96 * hs), HF, th.head.weight)}px ${HF}`; x.fillText(text, 0, 40);
       x.restore();

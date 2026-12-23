@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Aynı Kafa</title>
-<meta name="claude:search" content="Aynı Kafa, iki kişinin aynı soruya gizlice cevap verip cevapları aynı anda açtığı Türkçe bir 'birbirinizi ne kadar tanıyorsunuz' oyunu. Telefon elden ele geçer, eşleşmeler puan getirir, eşleşmeyen cevaplar ortak bir deftere yazılır. Defter, Tatlı Pop ve Gece Masası temaları ve oyuncu avatarları olan kart odaklı bir mobil oyun; çift quiz oyunu, Newlywed Game benzeri bir parti oyunu.">
+<meta name="claude:search" content="Aynı Kafa, iki kişinin aynı soruya gizlice cevap verip cevapları aynı anda açtığı Türkçe bir 'birbirinizi ne kadar tanıyorsunuz' oyunu. Telefon elden ele geçer, eşleşmeler puan getirir, eşleşmeyen cevaplar ortak bir deftere yazılır. Defter, Tatlı Pop, Gece Masası, Akış ve Neon temaları ve oyuncu avatarları olan kart odaklı bir mobil oyun; çift quiz oyunu, Newlywed Game benzeri bir parti oyunu.">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/favicon-32.png" sizes="32x32">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -15,7 +15,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Nunito:wght@400;600;700;800&family=Baloo+2:wght@600;800&family=Unbounded:wght@500;700&family=DM+Sans:wght@400;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Nunito:wght@400;600;700;800&family=Baloo+2:wght@600;800&family=Unbounded:wght@500;700&family=DM+Sans:wght@400;700&family=Plus+Jakarta+Sans:wght@500;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;
   --bg:light-dark(#fde3d1,#21140f);--bg2:light-dark(#f9cfb4,#2e1c15);
@@ -138,6 +138,45 @@ textarea{min-height:96px;resize:vertical}
 @keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
 @media (prefers-reduced-motion:reduce){.flip{transition:none}.confetti{display:none}.shake{animation:none}}
 .cd{font-variant-numeric:tabular-nums}
+/* ---------- Modern görünüm (Akış, Neon) ---------- */
+:root[data-style=modern]{--glass:color-mix(in srgb,var(--card) 78%,transparent);--soft-sh:0 10px 30px -12px color-mix(in srgb,var(--shadow) 45%,transparent),0 2px 6px -2px color-mix(in srgb,var(--shadow) 18%,transparent);--grad:linear-gradient(135deg,var(--acc),var(--acc2))}
+:root[data-style=modern] body{background:radial-gradient(120% 70% at 0% 0%,var(--bg) 0%,transparent 60%),radial-gradient(120% 80% at 100% 100%,var(--bgg) 0%,transparent 65%),var(--bg);background-attachment:fixed;letter-spacing:-.005em}
+:root[data-style=modern] h1,:root[data-style=modern] h2,:root[data-style=modern] .hand{letter-spacing:-.02em}
+:root[data-style=modern] .btn{border-radius:999px;min-height:54px;font-weight:700;letter-spacing:.005em;transition:transform .15s ease,box-shadow .2s ease,filter .2s}
+:root[data-style=modern] .pri{background:var(--grad);box-shadow:0 10px 24px -8px color-mix(in srgb,var(--acc) 70%,transparent)}
+:root[data-style=modern] .pri:active{transform:scale(.97);box-shadow:0 4px 12px -6px color-mix(in srgb,var(--acc) 70%,transparent)}
+:root[data-style=modern] .pri:hover{filter:brightness(1.06)}
+:root[data-style=modern] .sec,:root[data-style=modern] .icon,:root[data-style=modern] .opt,:root[data-style=modern] .deck,:root[data-style=modern] .entry,:root[data-style=modern] .stats div,:root[data-style=modern] .plan,:root[data-style=modern] .seg button,:root[data-style=modern] .sample,:root[data-style=modern] .thm,:root[data-style=modern] .tabs button:not([aria-pressed=true]),:root[data-style=modern] input[type=text],:root[data-style=modern] textarea{background:var(--glass);border:1px solid var(--line);box-shadow:var(--soft-sh);-webkit-backdrop-filter:blur(14px) saturate(1.2);backdrop-filter:blur(14px) saturate(1.2)}
+:root[data-style=modern] .icon{border-radius:999px}
+:root[data-style=modern] .opt{border-radius:18px;font-weight:700;transition:transform .12s ease,border-color .2s}
+:root[data-style=modern] .opt:active{transform:scale(.98);box-shadow:var(--soft-sh)}
+:root[data-style=modern] .opt:hover{border-color:color-mix(in srgb,var(--acc) 45%,var(--line))}
+:root[data-style=modern] .qcard{transform:none;overflow:hidden;border:1px solid var(--line);background:var(--glass);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);box-shadow:0 24px 50px -20px color-mix(in srgb,var(--shadow) 55%,transparent);border-radius:28px}
+:root[data-style=modern] .qcard::before{content:'';position:absolute;inset:0 0 auto 0;height:5px;border-radius:28px 28px 0 0;background:var(--grad)}
+:root[data-style=modern] .qcard .q{font-weight:700;letter-spacing:-.01em}
+:root[data-style=modern] .seg button[aria-pressed=true],:root[data-style=modern] .deck[aria-pressed=true],:root[data-style=modern] .plan[aria-pressed=true],:root[data-style=modern] .thm[aria-pressed=true]{border-color:transparent;box-shadow:0 0 0 2px var(--acc),var(--soft-sh)}
+:root[data-style=modern] .tabs button[aria-pressed=true]{background:var(--grad);color:#fff;border-color:transparent}
+:root[data-style=modern] .tag,:root[data-style=modern] .badge{background:color-mix(in srgb,var(--acc) 14%,transparent);color:var(--acc)}
+:root[data-style=modern] .badge.rep{background:var(--grad);color:#fff}
+:root[data-style=modern] .dot{transform:none;border-radius:12px;box-shadow:var(--soft-sh)}
+:root[data-style=modern] .sure{border:1px dashed color-mix(in srgb,var(--acc) 40%,var(--line));background:var(--glass)}
+:root[data-style=modern] .sure[aria-pressed=true]{border-style:solid;border-color:var(--acc);background:color-mix(in srgb,var(--acc) 12%,var(--glass))}
+:root[data-style=modern] .coin{background:var(--grad)}
+:root[data-style=modern] .flip>div{border:1px solid var(--line);box-shadow:0 18px 40px -18px color-mix(in srgb,var(--shadow) 55%,transparent)}
+:root[data-style=modern] .flip .back{background:var(--grad)}
+:root[data-style=modern] .flip .front{background:var(--card)}
+:root[data-style=modern] .result-img{box-shadow:0 24px 50px -20px color-mix(in srgb,var(--shadow) 55%,transparent)}
+:root[data-style=modern] .rows li{border-bottom:1px solid var(--line)}
+:root[data-style=modern] .mark.y,:root[data-style=modern] .pip.y{background:var(--ok)}
+:root[data-style=modern] .mark.n,:root[data-style=modern] .pip.n{background:var(--acc2)}
+:root[data-style=modern] .note{background:color-mix(in srgb,var(--acc) 10%,var(--glass));border:1px solid var(--line)}
+:root[data-style=modern] .sw[aria-checked=true]{background:var(--grad)}
+:root[data-style=modern] .sheet{background:color-mix(in srgb,var(--bg) 88%,transparent);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);border-radius:28px 28px 0 0}
+:root[data-style=modern] .toast{border-radius:999px;background:var(--grad);color:#fff}
+:root[data-style=modern] input[type=text]:focus,:root[data-style=modern] textarea:focus{outline:none;border-color:var(--acc);box-shadow:0 0 0 4px color-mix(in srgb,var(--acc) 20%,transparent)}
+:root[data-style=modern] .verdict h2{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+:root[data-style=modern] .verdict.ok h2{background:none;color:var(--ok)}
+@media (prefers-reduced-motion:reduce){:root[data-style=modern] .btn,:root[data-style=modern] .opt{transition:none}}
 </style>
 </head>
 <body>
