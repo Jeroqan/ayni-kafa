@@ -1,8 +1,9 @@
 // Aynı Kafa çevrimdışı önbelleği. Dosya değişince CACHE adını artır.
-const CACHE = 'aynikafa-v1';
+const CACHE = 'aynikafa-v2';
 const FILES = [
   './', './index.html', './app.js', './manifest.webmanifest',
   './core/engine.js', './core/decks.js', './core/themes.js', './core/avatars.js',
+  './core/group.js', './core/comments.js', './core/online.js', './core/room-errors.js', './room.js', './net.js', './vendor/supabase.js',
   './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png', './icons/favicon-32.png',
 ];
 

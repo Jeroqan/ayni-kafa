@@ -4,6 +4,7 @@ import { DECKS, DECK_INFO, PRICES } from './core/decks.js';
 import * as E from './core/engine.js';
 import { THEMES, availableThemes, getTheme, themeUnlocked, palette, DEFAULT_THEME } from './core/themes.js';
 import { avatarSvg, AVATAR_COUNT } from './core/avatars.js';
+import { createRoomMode } from './room.js';
 
 {
   const app = document.getElementById('app');
@@ -159,7 +160,8 @@ import { avatarSvg, AVATAR_COUNT } from './core/avatars.js';
       ${HERO}
       <div class="grow"></div>
       <div class="stack">
-        <button class="btn pri" data-act="go-setup">Yeni oyun</button>
+        <button class="btn pri" data-act="go-setup">Yeni oyun · tek telefon</button>
+        <button class="btn sec" data-act="go-room">Odada oyna · 2 ile 8 telefon</button>
         <button class="btn sec" data-act="go-book">Bizim Defter${open ? ` <span class="badge">${open} yeni bilgi</span>` : ''}</button>
         <div class="seg" style="grid-template-columns:repeat(3,minmax(0,1fr))">
           <button data-act="go-decks">Desteler<small>4 deste</small></button>
@@ -188,7 +190,7 @@ import { avatarSvg, AVATAR_COUNT } from './core/avatars.js';
           <label class="f">Nasıl oynuyorsunuz?</label>
           <div class="seg">
             <button aria-pressed="true">Tek telefon<small>Elden ele geçer</small></button>
-            <button aria-pressed="false" data-act="two-phones">İki telefon<small>Yakında</small></button>
+            <button aria-pressed="false" data-act="go-room">Odada oyna<small>Herkes kendi telefonundan</small></button>
           </div>
         </div>
         <div>
@@ -461,7 +463,7 @@ import { avatarSvg, AVATAR_COUNT } from './core/avatars.js';
       body = `<h2>Ayarlar</h2>
         <div class="row"><span><b>Ses</b><br><span class="small muted">Kart çevirme ve eşleşme sesleri</span></span><button class="sw" role="switch" data-act="toggle" data-k="sound" aria-checked="${store.settings.sound}" aria-label="Ses"></button></div>
         <div class="row"><span><b>Test modu</b><br><span class="small muted">Ücretli desteleri ve temaları ödeme olmadan aç (yalnız deneme için)</span></span><button class="sw" role="switch" data-act="toggle" data-k="unlockAll" aria-checked="${store.settings.unlockAll}" aria-label="Test modu"></button></div>
-        <div class="note" style="margin:12px 0">Defter ve skorlar yalnız bu cihazda, bu tarayıcıda tutulur. Hiçbir yere gönderilmez.</div>
+        <div class="note" style="margin:12px 0">Defter ve skorlar yalnız bu cihazda, bu tarayıcıda tutulur. Oda modunda adın, avatarın ve cevapların oyun boyunca sunucuda tutulur; oda kapandıktan sonra en geç 24 saat içinde silinir.</div>
         <button class="btn sec" data-act="wipe">Bütün verileri sil</button>`;
     } else if (sheet.type === 'rules') {
       body = `<h2>Nasıl oynanır?</h2>
@@ -488,8 +490,22 @@ import { avatarSvg, AVATAR_COUNT } from './core/avatars.js';
       <div style="display:flex;justify-content:flex-end;margin:-8px -6px 0 0"><button class="icon" data-act="close" aria-label="Kapat">${I.close}</button></div>${body}</div></div>`;
   }
 
+  // ---------- Oda modu ----------
+  const room = createRoomMode({
+    esc, av, I, toast, beep, buzz, confetti, AVATAR_COUNT,
+    draw: () => draw(),
+    setScreen: (screen) => { if (S.screen !== screen) setS({ screen }); else draw(); },
+    goHome: () => { sheet = null; setS({ screen: 'home' }); },
+    getStore: () => store,
+    saveStore: () => saveStore(),
+    unlocked: (id) => unlocked(id),
+    avIndex: (name, i) => avIndex(name, i),
+    confirm: (title, text, ok, fn) => { sheet = { type: 'confirm', title, text, ok, run: 'fn', fn }; draw(); },
+  });
+
   // ---------- Çizim ----------
-  const VIEWS = { themes: viewThemes, home: viewHome, setup: viewSetup, handoff: viewHandoff, answer: viewAnswer, ready: viewReady, reveal: viewReveal, result: viewResult, notebook: viewBook, decks: viewDecks };
+  const roomView = () => room.view(S.screen);
+  const VIEWS = { 'room-menu': roomView, 'room-lobby': roomView, 'room-play': roomView, 'room-result': roomView, themes: viewThemes, home: viewHome, setup: viewSetup, handoff: viewHandoff, answer: viewAnswer, ready: viewReady, reveal: viewReveal, result: viewResult, notebook: viewBook, decks: viewDecks };
 
   let lastScreen = null;
   function draw() {
@@ -631,6 +647,7 @@ import { avatarSvg, AVATAR_COUNT } from './core/avatars.js';
 
   // ---------- Olaylar ----------
   app.addEventListener('input', (e) => {
+    if (room.onInput(e)) { snapshot(); return; }
     if (e.target.id === 'p1' || e.target.id === 'p2') {
       const names = S.names.slice();
       names[e.target.id === 'p1' ? 0 : 1] = e.target.value;
@@ -645,6 +662,7 @@ import { avatarSvg, AVATAR_COUNT } from './core/avatars.js';
   });
   app.addEventListener('keydown', (e) => {
     if (e.key === 'Enter' && e.target.id === 'ans' && !e.shiftKey) { e.preventDefault(); app.querySelector('[data-act=send-text]')?.click(); }
+    if (e.key === 'Enter' && e.target.id === 'rans' && !e.shiftKey) { e.preventDefault(); app.querySelector('[data-act=r-send-text]')?.click(); }
   });
 
   app.addEventListener('click', (e) => {
@@ -652,6 +670,7 @@ import { avatarSvg, AVATAR_COUNT } from './core/avatars.js';
     if (!el) return;
     const act = el.dataset.act;
     if (act === 'bg' && e.target !== el) return; // sayfanın içine tıklama
+    if (act.startsWith('r-') && room.onClick(act, el)) return;
     switch (act) {
       case 'home': stopDiscuss(); sheet = null; setS({ screen: 'home' }); break;
       case 'go-setup': { sheet = null; const names = S.names.some((n) => n) ? S.names : store.lastNames.slice(); setS({ screen: 'setup', names, avs: names.map((n, i) => avIndex(n, i)) }); break; }
@@ -672,7 +691,7 @@ import { avatarSvg, AVATAR_COUNT } from './core/avatars.js';
       case 'pack': sheet = { type: 'pack', id: el.dataset.id }; draw(); break;
       case 'buy': sheet = { type: 'paynote' }; draw(); break;
       case 'close': case 'bg': sheet = null; draw(); break;
-      case 'two-phones': toast('İki telefonla masa modu mağaza sürümünde gelecek.'); break;
+      case 'go-room': sheet = null; setS({ screen: room.openMenu() }); break;
       case 'toggle': store.settings[el.dataset.k] = !store.settings[el.dataset.k]; saveStore();
         if (!store.settings.unlockAll) S.deckIds = S.deckIds.filter(unlocked).length ? S.deckIds.filter(unlocked) : ['temel'];
         applyTheme(); draw(); break;
@@ -682,6 +701,7 @@ import { avatarSvg, AVATAR_COUNT } from './core/avatars.js';
         if (sheet.run === 'wipe') { try { localStorage.removeItem(STORE_KEY); } catch (er) { /* yok */ } store = loadStore(); applyTheme(); S = { ...S, names: ['', ''], avs: [0, 1], deckIds: ['temel'] }; toast('Veriler silindi.'); }
         if (sheet.run === 'del') { delete store.couples[sheet.key]; saveStore(); S = { ...S, book: { key: null, filter: 'open' } }; }
         if (sheet.run === 'quit') { stopDiscuss(); S = { ...S, game: null, screen: 'home' }; }
+        if (sheet.run === 'fn') { const fn = sheet.fn; sheet = null; draw(); fn(); break; }
         sheet = null; draw(); break;
       case 'deck': {
         const id = el.dataset.id;
@@ -742,6 +762,10 @@ import { avatarSvg, AVATAR_COUNT } from './core/avatars.js';
       S = { ...S, ...data.S };
       if (S.game && !E.current(S.game) && S.screen !== 'result') S = { ...S, screen: 'home', game: null };
     }
+    if (String(S.screen).startsWith('room-')) S = { ...S, screen: room.openMenu() };
+    // Oda bağlantısı: ?oda=KOD
+    const code = new URLSearchParams(location.search).get('oda');
+    if (code && /^[A-Za-z0-9]{5}$/.test(code)) S = { ...S, screen: room.openMenu(code.toUpperCase()) };
     draw();
   }
   const hot = window.claude?.hot;
