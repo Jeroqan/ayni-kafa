@@ -1,0 +1,17 @@
+{
+  "name": "Aynı Kafa",
+  "short_name": "Aynı Kafa",
+  "description": "Aynı soru, gizli iki cevap, aynı anda açılan iki kart. Birbirinizi ne kadar tanıyorsunuz?",
+  "lang": "tr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#fde3d1",
+  "theme_color": "#fde3d1",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
