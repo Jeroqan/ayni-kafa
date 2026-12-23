@@ -495,6 +495,7 @@ import { createRoomMode } from './room.js';
     esc, av, I, toast, beep, buzz, confetti, AVATAR_COUNT,
     draw: () => draw(),
     setScreen: (screen) => { if (S.screen !== screen) setS({ screen }); else draw(); },
+    currentScreen: () => S.screen,
     goHome: () => { sheet = null; setS({ screen: 'home' }); },
     getStore: () => store,
     saveStore: () => saveStore(),

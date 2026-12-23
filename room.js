@@ -96,13 +96,14 @@ export function createRoomMode(h) {
       net, roomId, code, rs: O.createRoomState({ mySlot: slot }), online: [], live: false,
       unsub: null, poll: null, busy: false, sure: false, flipRound: null, flipped: true,
       judgeSel: [], recorded: false, deckIds: ['temel'], answerSince: Date.now(), lastPhaseKey: '', ownerSlot: 0,
+      draft: '', lastSig: '',
     };
     save({ roomId, code, slot });
     if (first) apply(first); else await sync();
     R.unsub = net.subscribe(roomId, {
       meta: { slot },
       onEvent: (ev) => { if (!R) return; R.rs = O.applyEvents(R.rs, [ev]); if (R.rs.needsSync) sync(); else changed(); },
-      onPresence: (slots) => { if (!R) return; R.online = slots; h.draw(); },
+      onPresence: (slots) => { if (!R) return; const same = slots.join() === R.online.join(); R.online = slots; if (!same) redraw(); },
       onStatus: (st) => { if (!R) return; const live = st === 'SUBSCRIBED'; if (live !== R.live) { R.live = live; restartPoll(); } if (live) sync(); },
     });
     restartPoll();
@@ -151,7 +152,7 @@ export function createRoomMode(h) {
     const key = `${rs.status}:${rs.round}:${rs.phase}`;
     if (key !== R.lastPhaseKey) {
       R.lastPhaseKey = key;
-      if (rs.phase === 'answer') { R.answerSince = Date.now(); R.sure = false; R.judgeSel = []; }
+      if (rs.phase === 'answer') { R.answerSince = Date.now(); R.sure = false; R.judgeSel = []; R.draft = ''; }
       if (rs.phase === 'reveal' && R.flipRound !== rs.round) {
         R.flipRound = rs.round; R.flipped = false;
         h.beep('flip');
@@ -164,6 +165,19 @@ export function createRoomMode(h) {
       }
       if ((rs.status === 'done' || rs.phase === 'done') && !R.recorded) record();
     }
+    redraw();
+  }
+
+  // Yalnız ekranda görünen bir şey değiştiyse yeniden çiz: yoklama ve canlı yayın her birkaç saniyede bir
+  // gelir; her seferinde çizmek, yazı yazılırken klavyeyi ve imleci bozar.
+  function redraw() {
+    if (!R) return;
+    const rs = R.rs;
+    const amOwner = rs.mySlot === (rs.ownerSlot ?? R.ownerSlot);
+    const forceReady = rs.mode === 'grup' && amOwner && rs.phase === 'answer' && Date.now() - R.answerSince > 60000;
+    const sig = [screenFor(), rs.seq, R.online.join(), R.live, R.busy, R.flipped, forceReady, rs.ownerSlot].join('|');
+    if (sig === R.lastSig && h.currentScreen() === screenFor()) return;
+    R.lastSig = sig;
     h.setScreen(screenFor());
   }
 
@@ -358,7 +372,7 @@ export function createRoomMode(h) {
       ? `<b>${esc(t.targetName)}</b>, bu soru senin hakkında. Kendi cevabını ver.`
       : `Sence <b>${esc(t.targetName)}</b> ne cevap verdi?`;
     const input = q.type === 'f'
-      ? `<textarea id="rans" maxlength="80" placeholder="${t.role === 'target' ? 'Cevabın' : 'Tahminin'}" aria-label="Cevap"></textarea>
+      ? `<textarea id="rans" maxlength="80" placeholder="${t.role === 'target' ? 'Cevabın' : 'Tahminin'}" aria-label="Cevap">${esc(R.draft || '')}</textarea>
          <button class="btn pri" data-act="r-send-text" ${R.busy ? 'disabled' : ''}>${t.role === 'target' ? 'Cevabımı kilitle' : 'Tahminimi kilitle'}</button>`
       : `<div class="opts ${q.type === 'b' ? 'two' : ''}">${q.options.map((o, i) => `<button class="opt" data-act="r-pick" data-i="${i}" ${R.busy ? 'disabled' : ''}>${esc(o)}</button>`).join('')}</div>`;
     const sure = t.role === 'guesser' && O.canUseConfident(rs)
@@ -498,7 +512,7 @@ export function createRoomMode(h) {
     const homeBtns = `<div class="stack" style="margin-top:14px"><button class="btn pri" data-act="r-again">Yeni oda</button><button class="btn sec" data-act="r-leave">Ana sayfa</button></div>`;
     if (rs.mode === 'cift') {
       const sum = E.summarize(g);
-      const lines = C.highlights({ players: g.players, knows: C.coupleKnows(g), seed: g.seed, mode: 'couple' });
+      const lines = C.highlights({ players: g.players, knows: C.coupleKnows(g), seed: g.seed, mode: 'couple', rows: sum.rows });
       return `${top('Sonuç', 'r-leave', I.close)}
         <div style="text-align:center">
           <div style="display:flex;justify-content:center;gap:6px">${rs.order.map((s) => avOfSlot(s, 56)).join('')}</div>
@@ -512,7 +526,7 @@ export function createRoomMode(h) {
         ${homeBtns}`;
     }
     const sum = G.summarize(g);
-    const lines = C.highlights({ players: sum.players, knows: sum.knows, seed: g.seed, mode: 'group' });
+    const lines = C.highlights({ players: sum.players, knows: sum.knows, seed: g.seed, mode: 'group', rows: sum.rows });
     const awards = C.awardLines(sum);
     const ranking = sum.ranking.map((p, i) => `<li style="align-items:center"><span class="mark ${i === 0 ? 'y' : ''}" style="${i === 0 ? '' : 'background:var(--soft)'}">${i + 1}</span>
       <span style="display:flex;align-items:center;gap:8px">${avOfSlot(O.slotOf(rs, p.idx), 32)}<b>${esc(p.name)}</b><span class="muted">${p.score} puan</span></span></li>`).join('');
@@ -528,6 +542,7 @@ export function createRoomMode(h) {
 
   // ---------- olaylar ----------
   function onInput(e) {
+    if (e.target.id === 'rans') { if (R) R.draft = e.target.value; return true; }
     if (e.target.id === 'rname') form.name = e.target.value;
     else if (e.target.id === 'rcode') form.code = e.target.value.toUpperCase();
     else return false;
@@ -575,6 +590,7 @@ export function createRoomMode(h) {
 
   function answer(a) {
     const rs = R.rs;
+    R.draft = '';
     send('submit_answer', { p_round: rs.round, p_answer: a, p_confident: R.sure && O.canUseConfident(rs) });
     h.beep('tap');
   }

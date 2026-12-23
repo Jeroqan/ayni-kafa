@@ -203,7 +203,7 @@ export function summarize(state) {
   state.rounds.forEach((r, i) => {
     if (i >= state.index && state.phase !== 'done') return;
     const q = findQuestion(r.qid);
-    const row = { qid: r.qid, text: render(q.text, state.players[r.target]), target: r.target, void: r.void, correct: '', guesses: [] };
+    const row = { qid: r.qid, type: q.type, text: render(q.text, state.players[r.target]), target: r.target, void: r.void, correct: '', guesses: [] };
     if (!r.void && r.result) {
       row.correct = answerLabel(q, r.result.target);
       for (const g of r.result.guesses) {

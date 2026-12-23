@@ -203,7 +203,9 @@ export function summarize(state) {
     const q = findQuestion(r.qid);
     return {
       qid: r.qid,
+      type: q.type,
       text: render(q.text, state.players[r.target]),
+      target: r.target,
       targetName: state.players[r.target],
       guesserName: state.players[1 - r.target],
       correct: answerLabel(q, r.targetAnswer),
