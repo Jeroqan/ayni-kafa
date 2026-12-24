@@ -3,7 +3,7 @@
 import { DECKS, DECK_INFO, PRICES } from './core/decks.js';
 import * as E from './core/engine.js';
 import { THEMES, availableThemes, getTheme, themeUnlocked, palette, DEFAULT_THEME, themeStyle, followsSystem } from './core/themes.js';
-import { avatarSvg, AVATAR_COUNT } from './core/avatars.js';
+import { avatarSvg, avatarId, avatarUnlocked, avatarsOf, AVATARS } from './core/avatars.js';
 import { createRoomMode } from './room.js';
 
 {
@@ -54,7 +54,9 @@ import { createRoomMode } from './room.js';
   matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', () => { applyTheme(); draw(); });
 
   // ---------- Avatarlar ----------
-  const avIndex = (name, i) => { const v = store.avatars?.[E.normalize(name)]; return Number.isInteger(v) ? v : i; };
+  const avatarOpen = (k) => avatarUnlocked(k, { deckOpen: unlocked, plus: store.settings.unlockAll });
+  // Kayıtlı avatar artık açık değilse (ör. test modu kapandı) varsayılana döner; kayıt silinmez.
+  const avIndex = (name, i) => { const v = store.avatars?.[E.normalize(name)]; return Number.isInteger(v) && avatarOpen(v) ? v : i; };
   const av = (k, size = 56) => `<span class="av" style="width:${size}px;height:${size}px" aria-hidden="true">${avatarSvg(TH.avatar, k, P)}</span>`;
   const avOf = (game, i, size) => av(avIndex(game.players[i], i), size);
 
@@ -428,18 +430,50 @@ import { createRoomMode } from './room.js';
       <button class="btn pri" data-act="plus" style="margin-top:16px">Plus ile bütün temalar</button>`;
   }
 
+  // ---------- Avatar seçme ----------
+  // sheet: { type:'avatar', title, sel, pick(k) }. Seçim "Bu avatarı kullan" ile uygulanır.
+  function openAvatars({ title, sel, pick }) {
+    sheet = { type: 'avatar', title, sel: avatarId(sel), pick };
+    draw();
+  }
+  function avatarSource(group) {
+    if (group === 'temel') return { head: 'Herkese açık', line: 'Herkese açık', look: '' };
+    if (group === 'plus') return { head: 'Plus ile gelir', line: 'Aynı Kafa Plus ile gelir', look: "Plus'a bak" };
+    const name = DECKS[group].name;
+    return { head: `${name} destesiyle gelir`, line: `${name} destesiyle gelir`, look: 'Desteye bak' };
+  }
+  function avatarSheet() {
+    const cur = AVATARS[sheet.sel], open = avatarOpen(cur.id), src = avatarSource(cur.group);
+    const groups = [...new Set(AVATARS.map((a) => a.group))];
+    const grids = groups.map((g) => {
+      const list = avatarsOf(g), on = avatarOpen(list[0].id);
+      const tag = g === 'temel' ? '' : `<span class="tag">${on ? 'Açık' : I.lock + ' Kilitli'}</span>`;
+      return `<div class="avhead"><b>${esc(avatarSource(g).head)}</b>${tag}</div>
+        <div class="avgrid">${list.map((a) => `<button class="avopt" id="avp-${a.id}" data-act="av-pick" data-k="${a.id}" aria-pressed="${a.id === cur.id}" aria-label="${esc(a.name)}${on ? '' : ', kilitli'}">
+          ${av(a.id, 60)}<span>${esc(a.name)}</span>${on ? '' : `<i class="avlock">${I.lock}</i>`}</button>`).join('')}</div>`;
+    }).join('');
+    return `<div class="avtop">${av(cur.id, 84)}<div><h2>${esc(sheet.title)}</h2>
+        <p><b>${esc(cur.name)}</b><br><span class="small muted">${esc(src.line)}</span></p></div></div>
+      <div class="avscroll" data-scroll tabindex="-1">${grids}</div>
+      <div class="avfoot">${open ? '<button class="btn pri" data-act="av-use">Bu avatarı kullan</button>'
+        : `<button class="btn pri" data-act="av-look">${I.lock} ${src.look}</button>`}</div>`;
+  }
+  const avatarRow = (group) => `<div class="avrow">${avatarsOf(group).map((a) => av(a.id, 60)).join('')}</div>`;
+
   // ---------- Alt sayfalar ----------
   const PAY_NOTE = 'Bu deneme sürümünde ödeme kapalı; hiçbir şey satın alınmaz. Mağaza sürümünde App Store ve Google Play üzerinden satılacak.';
 
   function sheetHTML() {
     if (!sheet) return '';
     let body = '';
-    if (sheet.type === 'pack') {
+    if (sheet.type === 'avatar') body = avatarSheet();
+    else if (sheet.type === 'pack') {
       const d = DECKS[sheet.id];
       const open = unlocked(d.id);
       const samples = d.questions.slice(0, 3).map((q) => `<div class="sample">${esc(E.render(q.text, 'Deniz'))}</div>`).join('');
       body = `<h2>${esc(d.name)}</h2><p class="muted">${esc(d.blurb)} ${d.questions.length} soru.</p>
         <p class="f" style="margin-top:14px">Örnek sorular</p><div class="stack">${samples}</div>
+        ${avatarsOf(d.id).length ? `<p class="f" style="margin-top:14px">Bu desteyle gelen avatarlar</p>${avatarRow(d.id)}` : ''}
         <div class="stack" style="margin-top:16px">
           ${open ? '<button class="btn pri" data-act="close">Bu deste açık</button>'
             : `<button class="btn pri" data-act="buy">${tl(d.price)} · Desteyi al</button>
@@ -459,14 +493,15 @@ import { createRoomMode } from './room.js';
       ];
       const sel = sheet.plan || 'yearly';
       body = `<h2>Aynı Kafa Plus</h2><p class="muted">İki kişiye tek abonelik: biriniz alır, partnerine de açılır.</p>
-        <ul class="feat"><li>Bütün desteler ve her ay yeni sorular</li><li>Tatlı Pop, Gece Masası ve dönemlik temalar</li><li>Uzaktan düello ve günün sorusu (mağaza sürümünde)</li><li>Kendi sorularınızı yazma</li><li>Defter arşivi, reklamsız</li></ul>
+        <ul class="feat"><li>Bütün desteler ve her ay yeni sorular</li><li>Tatlı Pop, Gece Masası ve dönemlik temalar</li><li>Destelerin avatarları ve Plus'a özel avatarlar</li><li>Uzaktan düello ve günün sorusu (mağaza sürümünde)</li><li>Kendi sorularınızı yazma</li><li>Defter arşivi, reklamsız</li></ul>
+        ${avatarRow('plus')}
         <div class="stack" style="margin-top:14px">${plans.map(([k, n, p, s]) => `<button class="plan" data-act="plan" data-k="${k}" aria-pressed="${sel === k}"><span><b>${n}</b><br><span class="small muted">${s}</span></span><span class="price">${p}</span></button>`).join('')}</div>
         <div class="stack" style="margin-top:14px"><button class="btn pri" data-act="buy">Plus'a geç</button>
         <p class="small muted" style="text-align:center">Fiyatlar başlangıç önerisi, mağazada test edilecek.</p></div>`;
     } else if (sheet.type === 'settings') {
       body = `<h2>Ayarlar</h2>
         <div class="row"><span><b>Ses</b><br><span class="small muted">Kart çevirme ve eşleşme sesleri</span></span><button class="sw" role="switch" data-act="toggle" data-k="sound" aria-checked="${store.settings.sound}" aria-label="Ses"></button></div>
-        <div class="row"><span><b>Test modu</b><br><span class="small muted">Ücretli desteleri ve temaları ödeme olmadan aç (yalnız deneme için)</span></span><button class="sw" role="switch" data-act="toggle" data-k="unlockAll" aria-checked="${store.settings.unlockAll}" aria-label="Test modu"></button></div>
+        <div class="row"><span><b>Test modu</b><br><span class="small muted">Ücretli desteleri, temaları ve avatarları ödeme olmadan aç (yalnız deneme için)</span></span><button class="sw" role="switch" data-act="toggle" data-k="unlockAll" aria-checked="${store.settings.unlockAll}" aria-label="Test modu"></button></div>
         <div class="note" style="margin:12px 0">Defter ve skorlar yalnız bu cihazda, bu tarayıcıda tutulur. Oda modunda adın, avatarın ve cevapların oyun boyunca sunucuda tutulur; oda kapandıktan sonra en geç 24 saat içinde silinir.</div>
         <button class="btn sec" data-act="wipe">Bütün verileri sil</button>`;
     } else if (sheet.type === 'rules') {
@@ -487,18 +522,18 @@ import { createRoomMode } from './room.js';
       body = `<h2>${esc(sheet.title)}</h2><p>${esc(sheet.text)}</p>
         <div class="judge" style="margin-top:14px"><button class="btn sec" data-act="close">Vazgeç</button><button class="btn pri" data-act="confirm">${esc(sheet.ok)}</button></div>`;
     } else if (sheet.type === 'paynote') {
-      body = `<h2>Ödeme kapalı</h2><p>${PAY_NOTE}</p><p class="muted small">Denemek için Ayarlar'daki test modunu açıp ücretli desteleri ve temaları ücretsiz deneyebilirsin.</p>
+      body = `<h2>Ödeme kapalı</h2><p>${PAY_NOTE}</p><p class="muted small">Denemek için Ayarlar'daki test modunu açıp ücretli desteleri, temaları ve avatarları ücretsiz deneyebilirsin.</p>
         <div class="judge" style="margin-top:14px"><button class="btn sec" data-act="close">Tamam</button><button class="btn pri" data-act="settings">Test modu</button></div>`;
     }
-    return `<div class="sheet-bg" data-act="bg"><div class="sheet" role="dialog" aria-modal="true">
+    return `<div class="sheet-bg" data-act="bg"><div class="sheet${sheet.type === 'avatar' ? ' avsheet' : ''}" role="dialog" aria-modal="true">
       <div style="display:flex;justify-content:flex-end;margin:-8px -6px 0 0"><button class="icon" data-act="close" aria-label="Kapat">${I.close}</button></div>${body}</div></div>`;
   }
 
   // ---------- Oda modu ----------
   const room = createRoomMode({
-    esc, av, I, toast, beep, buzz, confetti, AVATAR_COUNT,
+    esc, av, I, toast, beep, buzz, confetti, openAvatars,
     draw: () => draw(),
-    setScreen: (screen) => { if (S.screen !== screen) setS({ screen }); else draw(); },
+    setScreen: (screen) => { if (screen !== 'room-menu' && sheet?.type === 'avatar') sheet = null; if (S.screen !== screen) setS({ screen }); else draw(); },
     currentScreen: () => S.screen,
     goHome: () => { sheet = null; setS({ screen: 'home' }); },
     getStore: () => store,
@@ -517,10 +552,13 @@ import { createRoomMode } from './room.js';
     if (S.screen !== lastScreen) { lastScreen = S.screen; window.scrollTo(0, 0); }
     const focused = document.activeElement?.id;
     const caret = focused && document.activeElement.selectionStart;
+    const scrolled = app.querySelector('[data-scroll]')?.scrollTop || 0;
     app.innerHTML = (VIEWS[S.screen] || viewHome)() + sheetHTML();
+    if (scrolled) { const box = app.querySelector('[data-scroll]'); if (box) box.scrollTop = scrolled; }
     if (focused) {
       const el = document.getElementById(focused);
-      if (el && el.tagName !== 'BUTTON') { el.focus(); try { el.setSelectionRange(caret, caret); } catch (e) { /* yok */ } }
+      if (el?.classList.contains('avopt')) el.focus({ preventScroll: true });
+      else if (el && el.tagName !== 'BUTTON') { el.focus(); try { el.setSelectionRange(caret, caret); } catch (e) { /* yok */ } }
     }
     if (S.screen === 'result') drawCard();
     snapshot();
@@ -687,7 +725,14 @@ import { createRoomMode } from './room.js';
       case 'home': stopDiscuss(); sheet = null; setS({ screen: 'home' }); break;
       case 'go-setup': { sheet = null; const names = S.names.some((n) => n) ? S.names : store.lastNames.slice(); setS({ screen: 'setup', names, avs: names.map((n, i) => avIndex(n, i)) }); break; }
       case 'go-themes': sheet = null; setS({ screen: 'themes' }); break;
-      case 'av': { const avs = S.avs.slice(); const i = +el.dataset.p; avs[i] = (avs[i] + 1) % AVATAR_COUNT; setS({ avs }); break; }
+      case 'av': {
+        const i = +el.dataset.p, name = S.names[i].trim();
+        openAvatars({ title: name ? `${gen(name)} avatarı` : `${i + 1}. oyuncunun avatarı`, sel: S.avs[i], pick: (k) => { const avs = S.avs.slice(); avs[i] = k; S = { ...S, avs }; } });
+        break;
+      }
+      case 'av-pick': sheet = { ...sheet, sel: +el.dataset.k }; draw(); break;
+      case 'av-use': if (avatarOpen(sheet.sel)) { sheet.pick(sheet.sel); beep('tap'); } sheet = null; draw(); break;
+      case 'av-look': { const { group } = AVATARS[sheet.sel]; sheet = group === 'plus' ? { type: 'plus', plan: 'yearly', back: sheet } : { type: 'pack', id: group, back: sheet }; draw(); break; }
       case 'theme': {
         const th = getTheme(el.dataset.id);
         if (!themeOpen(th)) { sheet = { type: 'theme', id: th.id }; draw(); break; }
@@ -702,10 +747,11 @@ import { createRoomMode } from './room.js';
       case 'plan': sheet = { ...sheet, plan: el.dataset.k }; draw(); break;
       case 'pack': sheet = { type: 'pack', id: el.dataset.id }; draw(); break;
       case 'buy': sheet = { type: 'paynote' }; draw(); break;
-      case 'close': case 'bg': sheet = null; draw(); break;
+      case 'close': case 'bg': sheet = sheet?.back || null; draw(); break; // desteden avatar seçimine geri döner
       case 'go-room': sheet = null; setS({ screen: room.openMenu() }); break;
       case 'toggle': store.settings[el.dataset.k] = !store.settings[el.dataset.k]; saveStore();
         if (!store.settings.unlockAll) S.deckIds = S.deckIds.filter(unlocked).length ? S.deckIds.filter(unlocked) : ['temel'];
+        S.avs = S.avs.map((k, i) => (avatarOpen(k) ? k : i));
         applyTheme(); draw(); break;
       case 'wipe': sheet = { type: 'confirm', title: 'Bütün veriler silinsin mi?', text: 'Defterler, skorlar ve ayarlar bu cihazdan silinir. Geri alınamaz.', ok: 'Sil', run: 'wipe' }; draw(); break;
       case 'del-couple': sheet = { type: 'confirm', title: 'Defter silinsin mi?', text: 'Bu çiftin defteri ve skorları bu cihazdan silinir. Geri alınamaz.', ok: 'Sil', run: 'del', key: el.dataset.k }; draw(); break;

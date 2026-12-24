@@ -11,7 +11,7 @@ import { getNet, errorText } from './net.js';
 const ROOM_KEY = 'aynikafa.room';
 
 export function createRoomMode(h) {
-  // h: { esc, av, I, toast, beep, buzz, confetti, draw, getStore, saveStore, unlocked, avIndex, AVATAR_COUNT, goHome }
+  // h: { esc, av, I, toast, beep, buzz, confetti, draw, getStore, saveStore, unlocked, avIndex, openAvatars, goHome }
   const { esc, av, I } = h;
   let R = null; // açık oda oturumu
   let form = { name: '', avatar: 0, code: '', busy: false };
@@ -551,7 +551,7 @@ export function createRoomMode(h) {
 
   function onClick(act, el) {
     switch (act) {
-      case 'r-av': form.avatar = (form.avatar + 1) % h.AVATAR_COUNT; h.draw(); return true;
+      case 'r-av': h.openAvatars({ title: 'Avatarını seç', sel: form.avatar, pick: (k) => { form.avatar = k; } }); return true;
       case 'r-create': createRoom(); return true;
       case 'r-join': joinRoom(); return true;
       case 'r-share': share(); return true;
